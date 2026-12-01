@@ -193,6 +193,17 @@ public final class UploadTask extends Worker {
             );
         } catch (NullPointerException e) {
             return Result.retry();
+        } catch (IllegalArgumentException e) {
+            // OkHttp rejects a header value that contains non-ASCII characters
+            Log.e(TAG, "doWork: Invalid request header", e);
+            final Data data = new Data.Builder()
+                    .putString(KEY_OUTPUT_ID, id)
+                    .putBoolean(KEY_OUTPUT_IS_ERROR, true)
+                    .putString(KEY_OUTPUT_FAILURE_REASON, "Invalid request header")
+                    .putBoolean(KEY_OUTPUT_FAILURE_CANCELED, false)
+                    .build();
+            AckDatabase.getInstance(getApplicationContext()).uploadEventDao().insert(new UploadEvent(id, data));
+            return Result.success(data);
         }
 
         // Register me
